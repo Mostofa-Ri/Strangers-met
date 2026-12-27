@@ -10,4 +10,4 @@ export const firebaseConfig = {
   measurementId: "G-PKVNSR7ZSJ"
 };
 
-export const ADMIN_UID = "PASTE_ADMIN_DEVICE_UID";
+export const ADMIN_UID = "5R9XfCTDaocowFRKaVF2xt9rdOI2";
