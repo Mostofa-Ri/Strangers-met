@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e9f5ee">
+<title>Someone is here</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="shell">
+  <section id="landing" class="landing">
+    <p class="count">10,000+ possibilities</p>
+    <canvas id="dots" width="680" height="400" aria-hidden="true"></canvas>
+    <h1>Somewhere in this crowd, someone is waiting for you.</h1>
+    <p class="subtle">A little mystery. One private conversation.</p>
+    <button id="startBtn" class="primary">Start chatting</button>
+    <p id="landingStatus" class="status" aria-live="polite"></p>
+  </section>
+
+  <section id="chatPanel" class="chat hidden" aria-label="Private chat">
+    <header class="chat-head">
+      <div class="avatar">?</div>
+      <div class="person">
+        <strong id="mysteryName">Someone</strong>
+        <small><span class="online-dot"></span> Connected</small>
+      </div>
+      <span title="Private conversation">🔒</span>
+    </header>
+    <div class="notice">You're in a private conversation.</div>
+    <div id="messages" class="messages" aria-live="polite"></div>
+    <form id="sendForm" class="composer">
+      <input id="messageInput" maxlength="1000" autocomplete="off" placeholder="Write a message..." aria-label="Write a message">
+      <button class="primary send" type="submit">Send</button>
+    </form>
+    <footer class="chat-actions">
+      <button id="newChatBtn" class="secondary">New chat</button>
+      <span id="connectionStatus" class="status">Connecting…</span>
+    </footer>
+  </section>
+  <section id="errorPanel" class="error hidden">
+    <h2>We couldn't connect just yet.</h2>
+    <p id="errorText">Please try again in a moment.</p>
+    <button class="primary" onclick="location.reload()">Try again</button>
+  </section>
+  <p class="footnote">A playful mystery experience.</p>
+</main>
+<script type="module" src="visitor.js"></script>
+<script src="dots.js"></script>
+</body>
+</html>
