@@ -1,21 +1,7 @@
 {
+  /* Visit https://firebase.google.com/docs/database/security to learn more about security rules. */
   "rules": {
-    "sessions": {
-      ".read": "auth != null && auth.uid === '5R9XfCTDaocowFRKaVF2xt9rdOI2'",
-      "$sessionId": {
-        "meta": {
-          ".read": "auth != null && (auth.uid === '5R9XfCTDaocowFRKaVF2xt9rdOI2' || data.child('visitorUid').val() === auth.uid)",
-          ".write": "auth != null && !data.exists() && newData.child('visitorUid').val() === auth.uid",
-          ".validate": "newData.hasChildren(['visitorUid','alias','createdAt']) && newData.child('visitorUid').isString() && newData.child('alias').isString()"
-        },
-        "messages": {
-          ".read": "auth != null && (auth.uid === '5R9XfCTDaocowFRKaVF2xt9rdOI2' || root.child('sessions').child($sessionId).child('meta').child('visitorUid').val() === auth.uid)",
-          "$messageId": {
-            ".write": "auth != null && (auth.uid === '5R9XfCTDaocowFRKaVF2xt9rdOI2' || root.child('sessions').child($sessionId).child('meta').child('visitorUid').val() === auth.uid)",
-            ".validate": "newData.hasChildren(['text','sender','createdAt']) && newData.child('text').isString() && newData.child('text').val().length <= 1000 && newData.child('sender').isString() && (newData.child('sender').val() === 'host' || newData.child('sender').val() === 'visitor')"
-          }
-        }
-      }
-    }
+    ".read": false,
+    ".write": false
   }
 }
