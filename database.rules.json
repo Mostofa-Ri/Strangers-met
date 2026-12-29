@@ -1,18 +1,25 @@
 {
   "rules": {
+    "waiting": {
+      ".read": "auth != null",
+      "$queueId": {
+        ".write": "auth != null",
+        ".validate": "newData.hasChildren(['uid','alias','status','createdAt']) && newData.child('uid').isString() && newData.child('alias').isString() && (newData.child('status').val() === 'waiting' || newData.child('status').val() === 'matched')"
+      }
+    },
     "sessions": {
       ".read": "auth != null && auth.uid === '5R9XfCTDaocowFRKaVF2xt9rdOI2'",
       "$sessionId": {
         "meta": {
-          ".read": "auth != null && (auth.uid === '5R9XfCTDaocowFRKaVF2xt9rdOI2' || data.child('visitorUid').val() === auth.uid)",
-          ".write": "auth != null && !data.exists() && newData.child('visitorUid').val() === auth.uid",
-          ".validate": "newData.hasChildren(['visitorUid','alias','createdAt']) && newData.child('visitorUid').isString() && newData.child('alias').isString()"
+          ".read": "auth != null && (auth.uid === '5R9XfCTDaocowFRKaVF2xt9rdOI2' || data.parent().child('meta').child('participants').child(auth.uid).val() === true)",
+          ".write": "auth != null && !data.exists() && newData.child('participants').child(auth.uid).val() === true",
+          ".validate": "newData.hasChildren(['visitorUid','alias','createdAt','participants','aliases'])"
         },
         "messages": {
-          ".read": "auth != null && (auth.uid === '5R9XfCTDaocowFRKaVF2xt9rdOI2' || root.child('sessions').child($sessionId).child('meta').child('visitorUid').val() === auth.uid)",
+          ".read": "auth != null && (auth.uid === '5R9XfCTDaocowFRKaVF2xt9rdOI2' || root.child('sessions').child($sessionId).child('meta').child('participants').child(auth.uid).val() === true)",
           "$messageId": {
-            ".write": "auth != null && (auth.uid === '5R9XfCTDaocowFRKaVF2xt9rdOI2' || root.child('sessions').child($sessionId).child('meta').child('visitorUid').val() === auth.uid)",
-            ".validate": "newData.hasChildren(['text','sender','createdAt']) && newData.child('text').isString() && newData.child('text').val().length <= 1000 && newData.child('sender').isString() && (newData.child('sender').val() === 'host' || newData.child('sender').val() === 'visitor')"
+            ".write": "auth != null && (auth.uid === '5R9XfCTDaocowFRKaVF2xt9rdOI2' || root.child('sessions').child($sessionId).child('meta').child('participants').child(auth.uid).val() === true)",
+            ".validate": "newData.hasChildren(['text','sender','createdAt']) && newData.child('text').isString() && newData.child('text').val().length <= 1000 && (newData.child('sender').val() === 'host' || newData.child('sender').val() === 'visitor')"
           }
         }
       }
