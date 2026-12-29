@@ -7,7 +7,7 @@ const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getDatabase(app);
 const $=id=>document.getElementById(id);
-let selectedId=null, stopList=null, stopMessages=null, sessionsCache={};
+let selectedId=null, stopList=null, stopMessages=null, stopStatus=null, sessionsCache={};
 
 function bubble(text,sender,timestamp){
   const el=document.createElement("div"); el.className="bubble "+(sender==="host"?"host":"visitor");
@@ -21,7 +21,14 @@ function selectSession(id,meta){
   $("hostInput").disabled=false; $("hostSendForm").querySelector("button").disabled=false; $("revealBtn").disabled=false;
   document.querySelectorAll(".session-item").forEach(b=>b.classList.toggle("active",b.dataset.id===id));
   if(stopMessages)stopMessages();
+  if(stopStatus)stopStatus();
   $("hostMessages").innerHTML="";
+  stopStatus=onValue(ref(db,`sessions/${id}/status`),snap=>{
+    const closed=snap.val()==="closed";
+    $("hostInput").disabled=closed;
+    $("hostSendForm").querySelector("button").disabled=closed;
+    $("hostStatus").textContent=closed?"This visitor has left. The chat is closed.":"Visitor is connected.";
+  });
   stopMessages=onValue(ref(db,`sessions/${id}/messages`),snap=>{
     $("hostMessages").innerHTML="";
     const all=snap.val()||{};
