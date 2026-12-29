@@ -5,12 +5,42 @@ import { firebaseConfig } from "./firebase-config.js";
 
 const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getDatabase(app);
 const $=id=>document.getElementById(id);
-let user=null, myQueueRef=null, roomId=null, stopQueue=null, stopMessages=null, busy=false, fallbackTimer=null;
+let user=null, myQueueRef=null, roomId=null, stopQueue=null, stopMessages=null, stopRoomStatus=null, busy=false, fallbackTimer=null, closingRoom=false;
 const aliases=["QuietComet","GreenFirefly","MoonlitGuest","LittleOrbit","HiddenStar","SoftEcho","VelvetCloud","LuckyLeaf"];
 const alias=()=>aliases[Math.floor(Math.random()*aliases.length)]+" #"+Math.floor(10+Math.random()*90);
 function error(message){$("landing").classList.remove("hidden");$("chatPanel").classList.add("hidden");$("landingStatus").textContent=message;$("startBtn").disabled=false;}
 function bubble(text,who,time){const el=document.createElement("div");el.className="bubble "+who;const body=document.createElement("div");body.textContent=text;el.append(body);if(time){const t=document.createElement("time");t.textContent=new Date(time).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});el.append(t);} $("messages").append(el);$("messages").scrollTop=$("messages").scrollHeight;}
-function showRoom(id,otherAlias){if(fallbackTimer){clearTimeout(fallbackTimer);fallbackTimer=null;}roomId=id;$("landing").classList.add("hidden");$("chatPanel").classList.remove("hidden");$("mysteryName").textContent=otherAlias||"A stranger";$("connectionStatus").textContent="Stranger connected";$("messages").innerHTML="";if(stopMessages)stopMessages();stopMessages=onChildAdded(ref(db,`sessions/${id}/messages`),s=>{const m=s.val();bubble(m.text,m.senderUid===user.uid?"visitor":m.sender==="host"?"host":"host",m.createdAt);});bubble("You have been randomly connected. Say hello!","system-note");}
+function showRoom(id,otherAlias){
+  if(fallbackTimer){clearTimeout(fallbackTimer);fallbackTimer=null;}
+  roomId=id;closingRoom=false;
+  $("landing").classList.add("hidden");$("chatPanel").classList.remove("hidden");
+  $("mysteryName").textContent=otherAlias||"A stranger";
+  $("connectionStatus").textContent="Stranger connected";
+  $("messages").innerHTML="";
+  if(stopMessages)stopMessages();
+  if(stopRoomStatus)stopRoomStatus();
+  stopMessages=onChildAdded(ref(db,`sessions/${id}/messages`),s=>{
+    const m=s.val();
+    bubble(m.text,m.senderUid===user.uid?"visitor":m.sender==="host"?"host":"host",m.createdAt);
+  });
+  stopRoomStatus=onValue(ref(db,`sessions/${id}/status`),snap=>{
+    if(snap.val()==="closed" && !closingRoom) finishRoom("Stranger has left the chat.");
+  });
+  onDisconnect(ref(db,`sessions/${id}/status`)).set("closed");
+  bubble("You have been randomly connected. Say hello!","system-note");
+}
+function finishRoom(message){
+  if(closingRoom)return;
+  closingRoom=true;
+  if(stopMessages){stopMessages();stopMessages=null;}
+  if(stopRoomStatus){stopRoomStatus();stopRoomStatus=null;}
+  roomId=null;busy=false;
+  $("messages").innerHTML="";
+  $("chatPanel").classList.add("hidden");
+  $("landing").classList.remove("hidden");
+  $("startBtn").disabled=false;
+  $("landingStatus").textContent=message;
+}
 async function joinQueue(){
   $("landingStatus").textContent="Looking for someone…";
   myQueueRef=push(ref(db,"waiting"));
@@ -39,6 +69,7 @@ async function joinQueue(){
         participants:{[user.uid]:true},
         aliases:{[user.uid]:myAlias}
       });
+      await set(ref(db,`sessions/${id}/status`),"open");
       showRoom(id,"A stranger");
       await remove(myQueueRef).catch(()=>{});
       busy=false;
@@ -76,6 +107,7 @@ async function joinQueue(){
       if(!claim.committed){busy=false;return;}
       const myAlias=alias();
       await set(ref(db,"sessions/"+id+"/meta"),{visitorUid:user.uid,alias:myAlias,createdAt:Date.now(),state:"open",participants:{[user.uid]:true,[other.uid]:true},aliases:{[user.uid]:myAlias,[other.uid]:other.alias}});
+      await set(ref(db,`sessions/${id}/status`),"open");
       await set(myQueueRef,{uid:user.uid,alias:myAlias,status:"matched",roomId:id,partnerAlias:other.alias,createdAt:Date.now()});
       showRoom(id,other.alias);
       await remove(myQueueRef);await remove(ref(db,"waiting/"+otherKey));
@@ -96,10 +128,23 @@ $("sendForm").addEventListener("submit",async e=>{
   finally{busy=false;}
 });
 $("newChatBtn").addEventListener("click",async()=>{
+  const oldRoom=roomId;
   if(fallbackTimer){clearTimeout(fallbackTimer);fallbackTimer=null;}
-  if(stopQueue)stopQueue();if(stopMessages)stopMessages();
+  if(oldRoom){
+    closingRoom=true;
+    await set(ref(db,`sessions/${oldRoom}/status`),"closed").catch(console.error);
+  }
+  if(stopQueue){stopQueue();stopQueue=null;}
+  if(stopMessages){stopMessages();stopMessages=null;}
+  if(stopRoomStatus){stopRoomStatus();stopRoomStatus=null;}
   if(myQueueRef)await remove(myQueueRef).catch(()=>{});
-  roomId=null;myQueueRef=null;busy=false;$("messages").innerHTML="";$("chatPanel").classList.add("hidden");$("landing").classList.remove("hidden");$("startBtn").disabled=false;
+  roomId=null;myQueueRef=null;busy=false;closingRoom=false;
+  $("messages").innerHTML="";$("chatPanel").classList.add("hidden");
+  $("landing").classList.remove("hidden");$("startBtn").disabled=true;
+  $("landingStatus").textContent="Finding a new stranger…";
   await joinQueue();
 });
-window.addEventListener("beforeunload",()=>{if(myQueueRef)remove(myQueueRef);});
+window.addEventListener("pagehide",()=>{
+  if(roomId) set(ref(db,`sessions/${roomId}/status`),"closed").catch(()=>{});
+  if(myQueueRef)remove(myQueueRef).catch(()=>{});
+});
