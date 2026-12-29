@@ -21,6 +21,11 @@
             ".write": "auth != null && (auth.uid === '5R9XfCTDaocowFRKaVF2xt9rdOI2' || root.child('sessions').child($sessionId).child('meta').child('participants').child(auth.uid).val() === true)",
             ".validate": "newData.hasChildren(['text','sender','createdAt']) && newData.child('text').isString() && newData.child('text').val().length <= 1000 && (newData.child('sender').val() === 'host' || newData.child('sender').val() === 'visitor')"
           }
+        },
+        "status": {
+          ".read": "auth != null && (auth.uid === '5R9XfCTDaocowFRKaVF2xt9rdOI2' || root.child('sessions').child($sessionId).child('meta').child('participants').child(auth.uid).val() === true)",
+          ".write": "auth != null && (auth.uid === '5R9XfCTDaocowFRKaVF2xt9rdOI2' || root.child('sessions').child($sessionId).child('meta').child('participants').child(auth.uid).val() === true)",
+          ".validate": "newData.val() === 'open' || newData.val() === 'closed'"
         }
       }
     }
