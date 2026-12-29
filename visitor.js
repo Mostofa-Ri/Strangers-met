@@ -21,12 +21,15 @@ async function joinQueue(){
   // that the site owner can answer from the admin panel.
   fallbackTimer=setTimeout(async()=>{
     try{
-      const latest=await get(myQueueRef);
-      if(roomId||!latest.exists()||latest.val()?.status!=="waiting")return;
+      if(roomId)return;
       busy=true;
-      if(stopQueue){stopQueue();stopQueue=null;}
-      await remove(myQueueRef);
       const roomRef=push(ref(db,"sessions")), id=roomRef.key, myAlias=alias();
+      const claim=await runTransaction(myQueueRef,current=>{
+        if(!current||current.status!=="waiting")return;
+        return {...current,status:"matched",roomId:id,partnerAlias:"A stranger"};
+      });
+      if(!claim.committed){busy=false;return;}
+      if(stopQueue){stopQueue();stopQueue=null;}
       await set(ref(db,"sessions/"+id+"/meta"),{
         visitorUid:user.uid,
         alias:myAlias,
@@ -37,6 +40,7 @@ async function joinQueue(){
         aliases:{[user.uid]:myAlias}
       });
       showRoom(id,"A stranger");
+      await remove(myQueueRef).catch(()=>{});
       busy=false;
     }catch(e){
       console.error(e);
