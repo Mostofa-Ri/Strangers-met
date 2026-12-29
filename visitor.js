@@ -16,6 +16,18 @@ async function joinQueue(){
   myQueueRef=push(ref(db,"waiting"));
   await set(myQueueRef,{uid:user.uid,alias:alias(),status:"waiting",createdAt:Date.now()});
   await onDisconnect(myQueueRef).remove();
+  onValue(myQueueRef, queueSnap=>{
+    const mine=queueSnap.val();
+    if(!mine || mine.status!=="matched" || !mine.roomId || roomId===mine.roomId)return;
+    const metaRef=ref(db,"sessions/"+mine.roomId+"/meta");
+    const stopMeta=onValue(metaRef, metaSnap=>{
+      const meta=metaSnap.val();
+      if(!meta || !meta.participants || meta.participants[user.uid]!==true)return;
+      const otherUid=Object.keys(meta.participants).find(uid=>uid!==user.uid);
+      showRoom(mine.roomId,meta.aliases?.[otherUid]||"A stranger");
+      stopMeta();
+    });
+  });
   stopQueue=onValue(ref(db,"waiting"),async snap=>{
     if(roomId||busy)return;
     const all=snap.val()||{};
