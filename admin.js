@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getDatabase, ref, onValue, push } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getDatabase, ref, onValue, push, set } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 import { firebaseConfig, ADMIN_UID } from "./firebase-config.js";
 
 const app=initializeApp(firebaseConfig);
@@ -18,7 +18,7 @@ function bubble(text,sender,timestamp){
 function selectSession(id,meta){
   selectedId=id; $("selectedName").textContent=meta.alias||"Mysterious visitor";
   $("selectedMeta").textContent="Started "+new Date(meta.createdAt||Date.now()).toLocaleString();
-  $("hostInput").disabled=false; $("hostSendForm").querySelector("button").disabled=false; $("revealBtn").disabled=false;
+  $("hostInput").disabled=false; $("hostSendForm").querySelector("button").disabled=false; $("revealBtn").disabled=false;$("stopChatBtn").disabled=false;
   document.querySelectorAll(".session-item").forEach(b=>b.classList.toggle("active",b.dataset.id===id));
   if(stopMessages)stopMessages();
   if(stopStatus)stopStatus();
@@ -27,6 +27,7 @@ function selectSession(id,meta){
     const closed=snap.val()==="closed";
     $("hostInput").disabled=closed;
     $("hostSendForm").querySelector("button").disabled=closed;
+    $("stopChatBtn").disabled=closed;
     $("hostStatus").textContent=closed?"This visitor has left. The chat is closed.":"Visitor is connected.";
   });
   stopMessages=onValue(ref(db,`sessions/${id}/messages`),snap=>{
@@ -83,5 +84,23 @@ $("revealBtn").addEventListener("click",async()=>{
   const text="Tadaaaa! 🎉 It's me! I've been the person chatting with you all along. I made this little mystery to surprise you. ❤️";
   try{await push(ref(db,`sessions/${selectedId}/messages`),{text,sender:"host",createdAt:Date.now()});$("hostStatus").textContent="Your reveal was sent!";}
   catch(err){$("hostStatus").textContent="Couldn't send the reveal.";console.error(err);}
+});
+
+$("stopChatBtn").addEventListener("click",async()=>{
+  if(!selectedId)return;
+  const id=selectedId;
+  $("stopChatBtn").disabled=true;
+  $("hostStatus").textContent="Closing conversation…";
+  try{
+    await set(ref(db,"sessions/"+id+"/status"),"closed");
+    $("hostStatus").textContent="You ended this conversation. The visitor has been disconnected.";
+    $("hostInput").disabled=true;
+    $("hostSendForm").querySelector("button").disabled=true;
+    $("revealBtn").disabled=true;
+  }catch(err){
+    console.error(err);
+    $("stopChatBtn").disabled=false;
+    $("hostStatus").textContent="Could not close the chat. Check Firebase rules.";
+  }
 });
 boot();
